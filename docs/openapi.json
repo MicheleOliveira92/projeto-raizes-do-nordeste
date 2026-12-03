@@ -1,0 +1,2957 @@
+{
+    "openapi": "3.0.0",
+    "paths": {
+        "/health": {
+            "get": {
+                "operationId": "SistemaController_health",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": ""
+                    }
+                },
+                "summary": "Health check (usado pelo balanceador/orquestrador)",
+                "tags": [
+                    "Sistema"
+                ]
+            }
+        },
+        "/privacidade/politica": {
+            "get": {
+                "operationId": "SistemaController_politica",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": ""
+                    }
+                },
+                "summary": "Inventário de dados pessoais: finalidade e base legal (transparência — LGPD art. 9º)",
+                "tags": [
+                    "Sistema"
+                ]
+            }
+        },
+        "/auth/registrar": {
+            "post": {
+                "description": "Cria conta de CLIENTE registrando os consentimentos LGPD (fidelidade e marketing).",
+                "operationId": "AuthController_registrar",
+                "parameters": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RegistrarClienteDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Cliente criado"
+                    },
+                    "409": {
+                        "description": "Conflito com regra de negócio",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Dados inválidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "summary": "Cadastrar cliente",
+                "tags": [
+                    "Auth"
+                ]
+            }
+        },
+        "/auth/login": {
+            "post": {
+                "operationId": "AuthController_login",
+                "parameters": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LoginDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Token emitido",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "example": {
+                                        "accessToken": "eyJhbGciOi...",
+                                        "tokenType": "Bearer",
+                                        "expiresIn": 3600,
+                                        "user": {
+                                            "id": 3,
+                                            "nome": "Maria",
+                                            "perfil": "CLIENTE",
+                                            "unidadeId": null
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Dados inválidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Limite de requisições excedido",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "summary": "Autenticar e obter token JWT",
+                "tags": [
+                    "Auth"
+                ]
+            }
+        },
+        "/auth/me": {
+            "get": {
+                "operationId": "AuthController_me",
+                "parameters": [],
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Dados do usuário autenticado",
+                "tags": [
+                    "Auth"
+                ]
+            }
+        },
+        "/usuarios/me/dados": {
+            "get": {
+                "operationId": "UsuariosController_exportar",
+                "parameters": [],
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Exportar todos os meus dados (LGPD art. 18 — acesso e portabilidade)",
+                "tags": [
+                    "Usuários e LGPD"
+                ]
+            }
+        },
+        "/usuarios/me/consentimentos": {
+            "get": {
+                "operationId": "UsuariosController_consentimentos",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": ""
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Consultar meus consentimentos vigentes",
+                "tags": [
+                    "Usuários e LGPD"
+                ]
+            }
+        },
+        "/usuarios/me/consentimentos/{finalidade}": {
+            "put": {
+                "description": "Revogar MARKETING apaga a data de nascimento. O histórico de consentimentos é preservado.",
+                "operationId": "UsuariosController_alterarConsentimento",
+                "parameters": [
+                    {
+                        "name": "finalidade",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "enum": [
+                                "FIDELIDADE",
+                                "MARKETING"
+                            ],
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AlterarConsentimentoDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Dados inválidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Conceder ou revogar consentimento",
+                "tags": [
+                    "Usuários e LGPD"
+                ]
+            }
+        },
+        "/usuarios/me": {
+            "delete": {
+                "operationId": "UsuariosController_anonimizarMe",
+                "parameters": [],
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Perfil sem permissão",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflito com regra de negócio",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Excluir minha conta (anonimização irreversível — LGPD art. 18, VI)",
+                "tags": [
+                    "Usuários e LGPD"
+                ]
+            }
+        },
+        "/usuarios": {
+            "get": {
+                "description": "GERENTE vê apenas a equipe da sua unidade.",
+                "operationId": "UsuariosController_listar",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 1,
+                            "default": 1,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 10,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "perfil",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "CLIENTE",
+                                "ATENDENTE",
+                                "COZINHA",
+                                "GERENTE",
+                                "ADMIN"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "unidadeId",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "type": "number"
+                        }
+                    }
+                ],
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Perfil sem permissão",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Listar usuários (e-mail e telefone mascarados)",
+                "tags": [
+                    "Usuários e LGPD"
+                ]
+            },
+            "post": {
+                "operationId": "UsuariosController_criar",
+                "parameters": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CriarFuncionarioDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Perfil sem permissão",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Recurso não encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflito com regra de negócio",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Dados inválidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Cadastrar funcionário (ATENDENTE, COZINHA, GERENTE, ADMIN)",
+                "tags": [
+                    "Usuários e LGPD"
+                ]
+            }
+        },
+        "/usuarios/{id}": {
+            "get": {
+                "description": "Acesso a dados de terceiros (ADMIN/GERENTE) gera registro ACESSO_DADOS_PESSOAIS na auditoria.",
+                "operationId": "UsuariosController_obter",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "type": "number"
+                        }
+                    }
+                ],
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Perfil sem permissão",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Recurso não encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Consultar usuário",
+                "tags": [
+                    "Usuários e LGPD"
+                ]
+            },
+            "delete": {
+                "operationId": "UsuariosController_anonimizar",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "type": "number"
+                        }
+                    }
+                ],
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Perfil sem permissão",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Recurso não encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflito com regra de negócio",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Anonimizar cliente a pedido do titular (atendimento ao encarregado/DPO)",
+                "tags": [
+                    "Usuários e LGPD"
+                ]
+            }
+        },
+        "/unidades": {
+            "get": {
+                "operationId": "UnidadesController_listar",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 1,
+                            "default": 1,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 10,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "uf",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "example": "PE",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "regiao",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "NORDESTE",
+                                "NORTE",
+                                "CENTRO-OESTE",
+                                "SUDESTE",
+                                "SUL"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "422": {
+                        "description": "Dados inválidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "summary": "Listar unidades da rede",
+                "tags": [
+                    "Unidades e Cardápio"
+                ]
+            },
+            "post": {
+                "operationId": "UnidadesController_criar",
+                "parameters": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CriarUnidadeDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Perfil sem permissão",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Dados inválidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Cadastrar unidade (matriz)",
+                "tags": [
+                    "Unidades e Cardápio"
+                ]
+            }
+        },
+        "/unidades/{id}": {
+            "get": {
+                "operationId": "UnidadesController_obter",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "type": "number"
+                        }
+                    }
+                ],
+                "responses": {
+                    "404": {
+                        "description": "Recurso não encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "summary": "Consultar unidade",
+                "tags": [
+                    "Unidades e Cardápio"
+                ]
+            }
+        },
+        "/unidades/{id}/cardapio": {
+            "get": {
+                "description": "Lista os produtos da unidade com preço regional e disponibilidade (temporada, tipo de cozinha e saldo). Mesmo contrato para App, Totem, Web e Balcão.",
+                "operationId": "UnidadesController_cardapio",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "categoria",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "example": "TAPIOCA",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "apenasDisponiveis",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "example": true,
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "404": {
+                        "description": "Recurso não encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Dados inválidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "summary": "Cardápio da unidade",
+                "tags": [
+                    "Unidades e Cardápio"
+                ]
+            }
+        },
+        "/unidades/{id}/cardapio/{produtoId}": {
+            "put": {
+                "operationId": "UnidadesController_definirItem",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "produtoId",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "type": "number"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ItemCardapioDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Perfil sem permissão",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Recurso não encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Dados inválidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Incluir/alterar produto no cardápio da unidade (preço regional, ativo)",
+                "tags": [
+                    "Unidades e Cardápio"
+                ]
+            }
+        },
+        "/produtos": {
+            "get": {
+                "operationId": "ProdutosController_listar",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 1,
+                            "default": 1,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 10,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "categoria",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "example": "CUSCUZ",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "ativo",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "name": "busca",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "example": "tapioca",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "422": {
+                        "description": "Dados inválidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "summary": "Listar produtos (catálogo da rede)",
+                "tags": [
+                    "Produtos"
+                ]
+            },
+            "post": {
+                "operationId": "ProdutosController_criar",
+                "parameters": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CriarProdutoDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Perfil sem permissão",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Dados inválidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Cadastrar produto",
+                "tags": [
+                    "Produtos"
+                ]
+            }
+        },
+        "/produtos/{id}": {
+            "get": {
+                "operationId": "ProdutosController_obter",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "type": "number"
+                        }
+                    }
+                ],
+                "responses": {
+                    "404": {
+                        "description": "Recurso não encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "summary": "Consultar produto",
+                "tags": [
+                    "Produtos"
+                ]
+            },
+            "patch": {
+                "operationId": "ProdutosController_atualizar",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "type": "number"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AtualizarProdutoDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Perfil sem permissão",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Recurso não encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Dados inválidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Alterar produto (preço, sazonalidade, ativo)",
+                "tags": [
+                    "Produtos"
+                ]
+            }
+        },
+        "/estoque": {
+            "get": {
+                "description": "Funcionários consultam apenas a própria unidade; ADMIN consulta qualquer uma.",
+                "operationId": "EstoqueController_saldos",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 1,
+                            "default": 1,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 10,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "unidadeId",
+                        "required": true,
+                        "in": "query",
+                        "schema": {
+                            "example": 1,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "apenasBaixo",
+                        "required": false,
+                        "in": "query",
+                        "description": "Somente itens abaixo do estoque mínimo (5)",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Perfil sem permissão",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Dados inválidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Saldo de estoque por unidade",
+                "tags": [
+                    "Estoque"
+                ]
+            }
+        },
+        "/estoque/movimentacoes": {
+            "post": {
+                "operationId": "EstoqueController_movimentar",
+                "parameters": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MovimentacaoEstoqueDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Perfil sem permissão",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Recurso não encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflito com regra de negócio",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Dados inválidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Registrar entrada, saída ou ajuste de inventário",
+                "tags": [
+                    "Estoque"
+                ]
+            },
+            "get": {
+                "operationId": "EstoqueController_movimentacoes",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 1,
+                            "default": 1,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 10,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "unidadeId",
+                        "required": true,
+                        "in": "query",
+                        "schema": {
+                            "example": 1,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "produtoId",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "example": 1,
+                            "type": "number"
+                        }
+                    }
+                ],
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Perfil sem permissão",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Dados inválidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Histórico de movimentações (rastreabilidade)",
+                "tags": [
+                    "Estoque"
+                ]
+            }
+        },
+        "/pedidos": {
+            "post": {
+                "description": "Valida canal, unidade, disponibilidade e estoque; aplica promoções e resgate de pontos; baixa o estoque; status inicial AGUARDANDO_PAGAMENTO. O canal BALCAO é exclusivo de funcionários.",
+                "operationId": "PedidosController_criar",
+                "parameters": [
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "description": "Chave única gerada pelo cliente (8–80 caracteres). Reenviar a mesma chave devolve o mesmo recurso em vez de duplicar (ex.: totem que perdeu a conexão).",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CriarPedidoDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Mesma Idempotency-Key: pedido já existente devolvido"
+                    },
+                    "201": {
+                        "description": "Pedido criado"
+                    },
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Perfil sem permissão",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Recurso não encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflito com regra de negócio",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Dados inválidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Criar pedido (fluxo crítico)",
+                "tags": [
+                    "Pedidos"
+                ]
+            },
+            "get": {
+                "description": "CLIENTE vê os próprios pedidos; funcionários veem os da sua unidade; ADMIN vê a rede. Ex.: GET /pedidos?canalPedido=TOTEM&status=AGUARDANDO_PAGAMENTO",
+                "operationId": "PedidosController_listar",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 1,
+                            "default": 1,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 10,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "canalPedido",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "APP",
+                                "TOTEM",
+                                "BALCAO",
+                                "PICKUP",
+                                "WEB"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "AGUARDANDO_PAGAMENTO",
+                                "PAGAMENTO_RECUSADO",
+                                "PAGO",
+                                "EM_PREPARO",
+                                "PRONTO",
+                                "ENTREGUE",
+                                "CANCELADO"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "unidadeId",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "dataInicio",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "example": "2026-11-01",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "dataFim",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "example": "2026-11-30",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Perfil sem permissão",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Dados inválidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Listar pedidos (filtros por canal, status, unidade e período)",
+                "tags": [
+                    "Pedidos"
+                ]
+            }
+        },
+        "/pedidos/{id}": {
+            "get": {
+                "operationId": "PedidosController_obter",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "type": "number"
+                        }
+                    }
+                ],
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Recurso não encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Consultar pedido (acompanhar status)",
+                "tags": [
+                    "Pedidos"
+                ]
+            }
+        },
+        "/pedidos/{id}/historico": {
+            "get": {
+                "operationId": "PedidosController_historico",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "type": "number"
+                        }
+                    }
+                ],
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Recurso não encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Linha do tempo de status do pedido",
+                "tags": [
+                    "Pedidos"
+                ]
+            }
+        },
+        "/pedidos/{id}/status": {
+            "patch": {
+                "description": "PAGO→EM_PREPARO e EM_PREPARO→PRONTO (COZINHA/GERENTE); PRONTO→ENTREGUE (ATENDENTE/GERENTE). PAGO/RECUSADO são definidos pelo pagamento; CANCELADO pela rota de cancelamento.",
+                "operationId": "PedidosController_status",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "type": "number"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AtualizarStatusDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Perfil sem permissão",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Recurso não encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflito com regra de negócio",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Dados inválidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Avançar status operacional",
+                "tags": [
+                    "Pedidos"
+                ]
+            }
+        },
+        "/pedidos/{id}/cancelamento": {
+            "post": {
+                "description": "Cliente: só antes do pagamento. Atendente: até PAGO. Gerente/Admin: até EM_PREPARO. Estorna pagamento, devolve estoque (se não iniciou preparo) e pontos.",
+                "operationId": "PedidosController_cancelar",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "type": "number"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CancelarPedidoDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Perfil sem permissão",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Recurso não encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflito com regra de negócio",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Dados inválidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Serviço externo indisponível",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Cancelar pedido",
+                "tags": [
+                    "Pedidos"
+                ]
+            }
+        },
+        "/pedidos/{id}/pagamentos": {
+            "get": {
+                "operationId": "PedidosController_pagamentosDoPedido",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "required": true,
+                        "in": "path",
+                        "schema": {
+                            "type": "number"
+                        }
+                    }
+                ],
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Recurso não encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Tentativas de pagamento do pedido",
+                "tags": [
+                    "Pedidos"
+                ]
+            }
+        },
+        "/pagamentos": {
+            "post": {
+                "description": "Registra a tentativa, chama o gateway (timeout + retentativas) e atualiza o pedido: APROVADO→PAGO, RECUSADO→PAGAMENTO_RECUSADO, PENDENTE→aguarda webhook. Use \"simulacao\" para forçar o resultado.",
+                "operationId": "PagamentosController_solicitar",
+                "parameters": [
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "description": "Chave única gerada pelo cliente (8–80 caracteres). Reenviar a mesma chave devolve o mesmo recurso em vez de duplicar (ex.: totem que perdeu a conexão).",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SolicitarPagamentoDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Tentativa registrada (aprovada, recusada ou pendente)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "example": {
+                                        "pagamento": {
+                                            "id": 1,
+                                            "pedidoId": 1,
+                                            "forma": "PIX",
+                                            "valor": 37.8,
+                                            "status": "APROVADO",
+                                            "transacaoExternaId": "mock_tx_...",
+                                            "motivoRecusa": null,
+                                            "tentativas": 1
+                                        },
+                                        "pedido": {
+                                            "id": 1,
+                                            "status": "PAGO",
+                                            "total": 37.8
+                                        },
+                                        "mensagem": "Pagamento aprovado. O pedido foi enviado para a cozinha."
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Perfil sem permissão",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Recurso não encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflito com regra de negócio",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Dados inválidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Serviço externo indisponível",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Solicitar pagamento ao gateway externo (mock)",
+                "tags": [
+                    "Pagamentos"
+                ]
+            }
+        },
+        "/pagamentos/webhook": {
+            "post": {
+                "operationId": "PagamentosController_webhook",
+                "parameters": [
+                    {
+                        "name": "X-Webhook-Secret",
+                        "in": "header",
+                        "description": "Segredo compartilhado com o provedor (PAYMENT_WEBHOOK_SECRET)",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/WebhookPagamentoDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Recurso não encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Dados inválidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "summary": "Callback do provedor de pagamento (confirmação assíncrona, idempotente)",
+                "tags": [
+                    "Pagamentos"
+                ]
+            }
+        },
+        "/fidelidade/saldo": {
+            "get": {
+                "operationId": "FidelidadeController_saldo",
+                "parameters": [],
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Perfil sem permissão",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Saldo de pontos e regras do programa",
+                "tags": [
+                    "Fidelidade"
+                ]
+            }
+        },
+        "/fidelidade/historico": {
+            "get": {
+                "operationId": "FidelidadeController_historico",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 1,
+                            "default": 1,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 10,
+                            "type": "number"
+                        }
+                    }
+                ],
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Perfil sem permissão",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Extrato de pontos (acúmulos, resgates e estornos)",
+                "tags": [
+                    "Fidelidade"
+                ]
+            }
+        },
+        "/relatorios/vendas": {
+            "get": {
+                "description": "GERENTE recebe apenas a própria unidade.",
+                "operationId": "GestaoController_vendas",
+                "parameters": [
+                    {
+                        "name": "dataInicio",
+                        "required": true,
+                        "in": "query",
+                        "schema": {
+                            "example": "2026-11-01",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "dataFim",
+                        "required": true,
+                        "in": "query",
+                        "schema": {
+                            "example": "2026-11-30",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "agruparPor",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "default": "unidade",
+                            "type": "string",
+                            "enum": [
+                                "unidade",
+                                "regiao",
+                                "canal",
+                                "produto"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "unidadeId",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "type": "number"
+                        }
+                    }
+                ],
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Perfil sem permissão",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Dados inválidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Vendas consolidadas por unidade, região, canal ou produto",
+                "tags": [
+                    "Matriz: relatórios e auditoria"
+                ]
+            }
+        },
+        "/auditoria": {
+            "get": {
+                "description": "Ex.: GET /auditoria?entidade=Pedido&entidadeId=1",
+                "operationId": "GestaoController_listar",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 1,
+                            "default": 1,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "minimum": 1,
+                            "maximum": 100,
+                            "default": 10,
+                            "type": "number"
+                        }
+                    },
+                    {
+                        "name": "acao",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "example": "PEDIDO_CRIADO",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "entidade",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "example": "Pedido",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "entidadeId",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "example": "1",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "usuarioId",
+                        "required": false,
+                        "in": "query",
+                        "schema": {
+                            "type": "number"
+                        }
+                    }
+                ],
+                "responses": {
+                    "401": {
+                        "description": "Não autenticado (token ausente/inválido)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Perfil sem permissão",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Dados inválidos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErroPadraoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "summary": "Trilha de auditoria de ações sensíveis",
+                "tags": [
+                    "Matriz: relatórios e auditoria"
+                ]
+            }
+        }
+    },
+    "info": {
+        "title": "Raízes do Nordeste — API",
+        "description": "API back-end da rede de lanchonetes **Raízes do Nordeste**: pedidos multicanal (APP, TOTEM, BALCAO, PICKUP, WEB), cardápio e estoque por unidade, pagamento via gateway externo (mock), fidelidade com consentimento e LGPD.\n\n**Como testar:** faça `POST /auth/login` com um usuário do seed (ex.: `cliente@raizes.com` / `Cliente@123`), clique em **Authorize** e cole o `accessToken`.\n\n**Erros:** todas as falhas usam o formato `{ error, message, details[], timestamp, path, requestId }`.",
+        "version": "1.0.0",
+        "contact": {}
+    },
+    "tags": [],
+    "servers": [],
+    "components": {
+        "securitySchemes": {
+            "bearer": {
+                "scheme": "bearer",
+                "bearerFormat": "JWT",
+                "type": "http"
+            }
+        },
+        "schemas": {
+            "ConsentimentosDto": {
+                "type": "object",
+                "properties": {
+                    "fidelidade": {
+                        "type": "boolean",
+                        "example": true,
+                        "description": "Aceita participar do programa de fidelidade (acúmulo/resgate de pontos)"
+                    },
+                    "marketing": {
+                        "type": "boolean",
+                        "example": false,
+                        "description": "Aceita receber campanhas segmentadas"
+                    }
+                },
+                "required": [
+                    "fidelidade",
+                    "marketing"
+                ]
+            },
+            "RegistrarClienteDto": {
+                "type": "object",
+                "properties": {
+                    "nome": {
+                        "type": "string",
+                        "example": "Maria das Dores"
+                    },
+                    "email": {
+                        "type": "string",
+                        "example": "maria@exemplo.com"
+                    },
+                    "senha": {
+                        "type": "string",
+                        "example": "Senha@123",
+                        "description": "Mínimo 8 caracteres, com letras e números"
+                    },
+                    "telefone": {
+                        "type": "string",
+                        "example": "81999998888"
+                    },
+                    "dataNascimento": {
+                        "type": "string",
+                        "example": "1995-06-24",
+                        "description": "Só aceito com consentimento de marketing (minimização)"
+                    },
+                    "consentimentos": {
+                        "$ref": "#/components/schemas/ConsentimentosDto"
+                    }
+                },
+                "required": [
+                    "nome",
+                    "email",
+                    "senha",
+                    "consentimentos"
+                ]
+            },
+            "DetalheErroDto": {
+                "type": "object",
+                "properties": {
+                    "field": {
+                        "type": "string",
+                        "example": "itens[0].quantidade"
+                    },
+                    "issue": {
+                        "type": "string",
+                        "example": "Disponível: 1"
+                    }
+                },
+                "required": [
+                    "issue"
+                ]
+            },
+            "ErroPadraoDto": {
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string",
+                        "example": "ESTOQUE_INSUFICIENTE"
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Não há quantidade suficiente para um ou mais itens."
+                    },
+                    "details": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DetalheErroDto"
+                        }
+                    },
+                    "timestamp": {
+                        "type": "string",
+                        "example": "2026-11-24T12:00:00.000Z"
+                    },
+                    "path": {
+                        "type": "string",
+                        "example": "/pedidos"
+                    },
+                    "requestId": {
+                        "type": "string",
+                        "example": "1b4e28ba-2fa1-11d2-883f-0016d3cca427"
+                    }
+                },
+                "required": [
+                    "error",
+                    "message",
+                    "details",
+                    "timestamp",
+                    "path"
+                ]
+            },
+            "LoginDto": {
+                "type": "object",
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "example": "cliente@raizes.com"
+                    },
+                    "senha": {
+                        "type": "string",
+                        "example": "Cliente@123"
+                    }
+                },
+                "required": [
+                    "email",
+                    "senha"
+                ]
+            },
+            "AlterarConsentimentoDto": {
+                "type": "object",
+                "properties": {
+                    "aceito": {
+                        "type": "boolean",
+                        "example": true
+                    }
+                },
+                "required": [
+                    "aceito"
+                ]
+            },
+            "CriarFuncionarioDto": {
+                "type": "object",
+                "properties": {
+                    "nome": {
+                        "type": "string",
+                        "example": "José Atendente"
+                    },
+                    "email": {
+                        "type": "string",
+                        "example": "jose@raizes.com"
+                    },
+                    "senha": {
+                        "type": "string",
+                        "example": "Senha@123"
+                    },
+                    "perfil": {
+                        "type": "string",
+                        "enum": [
+                            "CLIENTE",
+                            "ATENDENTE",
+                            "COZINHA",
+                            "GERENTE",
+                            "ADMIN"
+                        ],
+                        "example": "ATENDENTE"
+                    },
+                    "unidadeId": {
+                        "type": "number",
+                        "example": 1,
+                        "description": "Obrigatório para ATENDENTE, COZINHA e GERENTE"
+                    }
+                },
+                "required": [
+                    "nome",
+                    "email",
+                    "senha",
+                    "perfil"
+                ]
+            },
+            "CriarUnidadeDto": {
+                "type": "object",
+                "properties": {
+                    "nome": {
+                        "type": "string",
+                        "example": "Raízes Boa Viagem"
+                    },
+                    "cidade": {
+                        "type": "string",
+                        "example": "Recife"
+                    },
+                    "uf": {
+                        "type": "string",
+                        "example": "PE"
+                    },
+                    "regiao": {
+                        "type": "string",
+                        "example": "NORDESTE",
+                        "enum": [
+                            "NORDESTE",
+                            "NORTE",
+                            "CENTRO-OESTE",
+                            "SUDESTE",
+                            "SUL"
+                        ]
+                    },
+                    "tipo": {
+                        "type": "string",
+                        "enum": [
+                            "COMPLETA",
+                            "REDUZIDA"
+                        ],
+                        "example": "COMPLETA"
+                    }
+                },
+                "required": [
+                    "nome",
+                    "cidade",
+                    "uf",
+                    "regiao",
+                    "tipo"
+                ]
+            },
+            "ItemCardapioDto": {
+                "type": "object",
+                "properties": {
+                    "precoRegional": {
+                        "type": "object",
+                        "example": 14.9,
+                        "nullable": true,
+                        "description": "Preço praticado na unidade; null = usa o preço base"
+                    },
+                    "ativo": {
+                        "type": "boolean",
+                        "example": true
+                    }
+                },
+                "required": [
+                    "ativo"
+                ]
+            },
+            "CriarProdutoDto": {
+                "type": "object",
+                "properties": {
+                    "nome": {
+                        "type": "string",
+                        "example": "Tapioca de Carne de Sol com Queijo Coalho"
+                    },
+                    "descricao": {
+                        "type": "string",
+                        "example": "Tapioca recheada com carne de sol desfiada e queijo coalho"
+                    },
+                    "categoria": {
+                        "type": "string",
+                        "example": "TAPIOCA"
+                    },
+                    "precoBase": {
+                        "type": "number",
+                        "example": 18.9
+                    },
+                    "exigeCozinhaCompleta": {
+                        "type": "boolean",
+                        "example": false
+                    },
+                    "sazonal": {
+                        "type": "boolean",
+                        "example": false
+                    },
+                    "disponivelDe": {
+                        "type": "string",
+                        "example": "2026-06-01"
+                    },
+                    "disponivelAte": {
+                        "type": "string",
+                        "example": "2026-07-31"
+                    },
+                    "ativo": {
+                        "type": "boolean",
+                        "example": true
+                    }
+                },
+                "required": [
+                    "nome",
+                    "categoria",
+                    "precoBase"
+                ]
+            },
+            "AtualizarProdutoDto": {
+                "type": "object",
+                "properties": {
+                    "nome": {
+                        "type": "string",
+                        "example": "Tapioca de Carne de Sol com Queijo Coalho"
+                    },
+                    "descricao": {
+                        "type": "string",
+                        "example": "Tapioca recheada com carne de sol desfiada e queijo coalho"
+                    },
+                    "categoria": {
+                        "type": "string",
+                        "example": "TAPIOCA"
+                    },
+                    "precoBase": {
+                        "type": "number",
+                        "example": 18.9
+                    },
+                    "exigeCozinhaCompleta": {
+                        "type": "boolean",
+                        "example": false
+                    },
+                    "sazonal": {
+                        "type": "boolean",
+                        "example": false
+                    },
+                    "disponivelDe": {
+                        "type": "string",
+                        "example": "2026-06-01"
+                    },
+                    "disponivelAte": {
+                        "type": "string",
+                        "example": "2026-07-31"
+                    },
+                    "ativo": {
+                        "type": "boolean",
+                        "example": true
+                    }
+                }
+            },
+            "MovimentacaoEstoqueDto": {
+                "type": "object",
+                "properties": {
+                    "unidadeId": {
+                        "type": "number",
+                        "example": 1
+                    },
+                    "produtoId": {
+                        "type": "number",
+                        "example": 1
+                    },
+                    "tipo": {
+                        "type": "string",
+                        "enum": [
+                            "ENTRADA",
+                            "SAIDA",
+                            "AJUSTE"
+                        ],
+                        "example": "ENTRADA",
+                        "description": "AJUSTE define o saldo (inventário)"
+                    },
+                    "quantidade": {
+                        "type": "number",
+                        "example": 20,
+                        "minimum": 0
+                    },
+                    "motivo": {
+                        "type": "string",
+                        "example": "Recebimento do fornecedor NF 1234"
+                    }
+                },
+                "required": [
+                    "unidadeId",
+                    "produtoId",
+                    "tipo",
+                    "quantidade"
+                ]
+            },
+            "ItemPedidoDto": {
+                "type": "object",
+                "properties": {
+                    "produtoId": {
+                        "type": "number",
+                        "example": 1
+                    },
+                    "quantidade": {
+                        "type": "number",
+                        "example": 2,
+                        "minimum": 1,
+                        "maximum": 50
+                    }
+                },
+                "required": [
+                    "produtoId",
+                    "quantidade"
+                ]
+            },
+            "CriarPedidoDto": {
+                "type": "object",
+                "properties": {
+                    "unidadeId": {
+                        "type": "number",
+                        "example": 1
+                    },
+                    "canalPedido": {
+                        "type": "string",
+                        "enum": [
+                            "APP",
+                            "TOTEM",
+                            "BALCAO",
+                            "PICKUP",
+                            "WEB"
+                        ],
+                        "example": "APP",
+                        "description": "Canal de origem (obrigatório) — rastreabilidade multicanal"
+                    },
+                    "clienteId": {
+                        "type": "number",
+                        "example": 3,
+                        "description": "Somente para pedidos registrados por funcionário (balcão). Cliente usa o próprio id."
+                    },
+                    "itens": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ItemPedidoDto"
+                        }
+                    },
+                    "formaPagamento": {
+                        "type": "string",
+                        "enum": [
+                            "PIX",
+                            "CARTAO_CREDITO",
+                            "CARTAO_DEBITO",
+                            "MOCK"
+                        ],
+                        "example": "PIX"
+                    },
+                    "pontosResgatar": {
+                        "type": "number",
+                        "example": 100,
+                        "description": "Pontos de fidelidade a resgatar (10 pontos = R$ 1,00; mínimo 100)"
+                    },
+                    "observacao": {
+                        "type": "string",
+                        "example": "Sem cebola"
+                    }
+                },
+                "required": [
+                    "unidadeId",
+                    "canalPedido",
+                    "itens",
+                    "formaPagamento"
+                ]
+            },
+            "AtualizarStatusDto": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "EM_PREPARO",
+                            "PRONTO",
+                            "ENTREGUE"
+                        ],
+                        "example": "EM_PREPARO"
+                    },
+                    "motivo": {
+                        "type": "string",
+                        "example": "Iniciado preparo"
+                    }
+                },
+                "required": [
+                    "status"
+                ]
+            },
+            "CancelarPedidoDto": {
+                "type": "object",
+                "properties": {
+                    "motivo": {
+                        "type": "string",
+                        "example": "Cliente desistiu",
+                        "description": "Obrigatório quando o cancelamento é feito por funcionário"
+                    }
+                }
+            },
+            "SolicitarPagamentoDto": {
+                "type": "object",
+                "properties": {
+                    "pedidoId": {
+                        "type": "number",
+                        "example": 1
+                    },
+                    "formaPagamento": {
+                        "type": "string",
+                        "enum": [
+                            "PIX",
+                            "CARTAO_CREDITO",
+                            "CARTAO_DEBITO",
+                            "MOCK"
+                        ],
+                        "description": "Se omitido, usa a forma escolhida no pedido"
+                    },
+                    "simulacao": {
+                        "type": "string",
+                        "enum": [
+                            "APROVAR",
+                            "RECUSAR",
+                            "PENDENTE",
+                            "INDISPONIVEL"
+                        ],
+                        "description": "SOMENTE MOCK: força o resultado do gateway simulado para testes. Padrão: APROVAR."
+                    }
+                },
+                "required": [
+                    "pedidoId"
+                ]
+            },
+            "WebhookPagamentoDto": {
+                "type": "object",
+                "properties": {
+                    "transacaoId": {
+                        "type": "string",
+                        "example": "mock_tx_2f1c..."
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "APROVADO",
+                            "RECUSADO"
+                        ]
+                    },
+                    "motivo": {
+                        "type": "string",
+                        "example": "PIX expirado"
+                    }
+                },
+                "required": [
+                    "transacaoId",
+                    "status"
+                ]
+            }
+        }
+    }
+}

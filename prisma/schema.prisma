@@ -1,0 +1,373 @@
+// =============================================================================
+// Raízes do Nordeste — Modelo de dados (PostgreSQL)
+// Este schema é a fonte da verdade do DER (docs/diagramas/der.png).
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ----------------------------------------------------------------------------- ENUMS
+
+enum Perfil {
+  CLIENTE
+  ATENDENTE
+  COZINHA
+  GERENTE
+  ADMIN
+}
+
+enum TipoUnidade {
+  COMPLETA // cozinha completa: pode vender todo o cardápio
+  REDUZIDA // formato reduzido: só produtos que não exigem cozinha completa
+}
+
+enum CanalPedido {
+  APP
+  TOTEM
+  BALCAO
+  PICKUP
+  WEB
+}
+
+enum StatusPedido {
+  AGUARDANDO_PAGAMENTO
+  PAGAMENTO_RECUSADO
+  PAGO
+  EM_PREPARO
+  PRONTO
+  ENTREGUE
+  CANCELADO
+}
+
+enum FormaPagamento {
+  PIX
+  CARTAO_CREDITO
+  CARTAO_DEBITO
+  MOCK
+}
+
+enum StatusPagamento {
+  PENDENTE
+  APROVADO
+  RECUSADO
+  ERRO
+  ESTORNADO
+}
+
+enum TipoMovimentacao {
+  ENTRADA
+  SAIDA
+  AJUSTE
+  VENDA
+  ESTORNO
+}
+
+enum FinalidadeConsentimento {
+  FIDELIDADE // acúmulo e resgate de pontos
+  MARKETING // campanhas segmentadas (e-mail/push)
+}
+
+enum TipoTransacaoFidelidade {
+  ACUMULO
+  RESGATE
+  ESTORNO
+}
+
+// ----------------------------------------------------------------------------- USUÁRIOS E LGPD
+
+model Usuario {
+  id             Int       @id @default(autoincrement())
+  nome           String    @db.VarChar(120)
+  email          String    @unique @db.VarChar(160)
+  senhaHash      String    @map("senha_hash") @db.VarChar(100)
+  perfil         Perfil    @default(CLIENTE)
+  telefone       String?   @db.VarChar(20)
+  dataNascimento DateTime? @map("data_nascimento") @db.Date
+  unidadeId      Int?      @map("unidade_id") // lotação de funcionários (null para clientes/admin)
+  ativo          Boolean   @default(true)
+  anonimizadoEm  DateTime? @map("anonimizado_em")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  unidade        Unidade?                 @relation(fields: [unidadeId], references: [id])
+  consentimentos Consentimento[]
+  pedidos        Pedido[]                 @relation("PedidoCliente")
+  pedidosCriados Pedido[]                 @relation("PedidoOperador")
+  contaFidelidade ContaFidelidade?
+  logs           LogAuditoria[]
+  historicos     HistoricoStatusPedido[]
+  movimentacoes  MovimentacaoEstoque[]
+
+  @@index([perfil])
+  @@map("usuarios")
+}
+
+model Consentimento {
+  id          Int                     @id @default(autoincrement())
+  usuarioId   Int                     @map("usuario_id")
+  finalidade  FinalidadeConsentimento
+  aceito      Boolean
+  versaoTermo String                  @map("versao_termo") @db.VarChar(20)
+  canal       CanalPedido?
+  createdAt   DateTime                @default(now()) @map("created_at")
+  revogadoEm  DateTime?               @map("revogado_em")
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id])
+
+  @@index([usuarioId, finalidade])
+  @@map("consentimentos")
+}
+
+// ----------------------------------------------------------------------------- REDE / CARDÁPIO / ESTOQUE
+
+model Unidade {
+  id        Int         @id @default(autoincrement())
+  nome      String      @db.VarChar(120)
+  cidade    String      @db.VarChar(80)
+  uf        String      @db.Char(2)
+  regiao    String      @db.VarChar(20)
+  tipo      TipoUnidade @default(COMPLETA)
+  ativa     Boolean     @default(true)
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  cardapio      ItemCardapio[]
+  estoques      Estoque[]
+  pedidos       Pedido[]
+  funcionarios  Usuario[]
+  promocoes     Promocao[]
+
+  @@map("unidades")
+}
+
+model Produto {
+  id                    Int       @id @default(autoincrement())
+  nome                  String    @db.VarChar(120)
+  descricao             String?   @db.VarChar(500)
+  categoria             String    @db.VarChar(40)
+  precoBase             Decimal   @map("preco_base") @db.Decimal(10, 2)
+  exigeCozinhaCompleta  Boolean   @default(false) @map("exige_cozinha_completa")
+  sazonal               Boolean   @default(false)
+  disponivelDe          DateTime? @map("disponivel_de") @db.Date
+  disponivelAte         DateTime? @map("disponivel_ate") @db.Date
+  ativo                 Boolean   @default(true)
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  cardapio  ItemCardapio[]
+  estoques  Estoque[]
+  itens     ItemPedido[]
+  promocoes Promocao[]
+
+  @@map("produtos")
+}
+
+/// Cardápio por unidade: define se o produto é vendido na unidade e o preço regional.
+model ItemCardapio {
+  unidadeId     Int      @map("unidade_id")
+  produtoId     Int      @map("produto_id")
+  precoRegional Decimal? @map("preco_regional") @db.Decimal(10, 2)
+  ativo         Boolean  @default(true)
+
+  unidade Unidade @relation(fields: [unidadeId], references: [id])
+  produto Produto @relation(fields: [produtoId], references: [id])
+
+  @@id([unidadeId, produtoId])
+  @@map("itens_cardapio")
+}
+
+/// Saldo de estoque local (um registro por produto em cada unidade).
+model Estoque {
+  id         Int      @id @default(autoincrement())
+  unidadeId  Int      @map("unidade_id")
+  produtoId  Int      @map("produto_id")
+  quantidade Int      @default(0)
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  unidade       Unidade               @relation(fields: [unidadeId], references: [id])
+  produto       Produto               @relation(fields: [produtoId], references: [id])
+  movimentacoes MovimentacaoEstoque[]
+
+  @@unique([unidadeId, produtoId])
+  @@map("estoques")
+}
+
+model MovimentacaoEstoque {
+  id         Int              @id @default(autoincrement())
+  estoqueId  Int              @map("estoque_id")
+  tipo       TipoMovimentacao
+  quantidade Int // sempre positiva; o sentido vem do tipo
+  saldoApos  Int              @map("saldo_apos")
+  motivo     String?          @db.VarChar(200)
+  pedidoId   Int?             @map("pedido_id")
+  usuarioId  Int?             @map("usuario_id")
+  createdAt  DateTime         @default(now()) @map("created_at")
+
+  estoque Estoque  @relation(fields: [estoqueId], references: [id])
+  pedido  Pedido?  @relation(fields: [pedidoId], references: [id])
+  usuario Usuario? @relation(fields: [usuarioId], references: [id])
+
+  @@index([estoqueId, createdAt])
+  @@map("movimentacoes_estoque")
+}
+
+model Promocao {
+  id         Int          @id @default(autoincrement())
+  nome       String       @db.VarChar(120)
+  percentual Decimal      @db.Decimal(5, 2) // ex.: 10.00 = 10%
+  produtoId  Int?         @map("produto_id") // null = vale para todos os produtos
+  unidadeId  Int?         @map("unidade_id") // null = vale para toda a rede
+  canal      CanalPedido? // null = vale para todos os canais
+  inicio     DateTime
+  fim        DateTime
+  ativa      Boolean      @default(true)
+
+  produto Produto? @relation(fields: [produtoId], references: [id])
+  unidade Unidade? @relation(fields: [unidadeId], references: [id])
+
+  @@map("promocoes")
+}
+
+// ----------------------------------------------------------------------------- PEDIDOS E PAGAMENTOS
+
+model Pedido {
+  id               Int            @id @default(autoincrement())
+  unidadeId        Int            @map("unidade_id")
+  clienteId        Int?           @map("cliente_id") // null em venda de balcão sem identificação
+  operadorId       Int?           @map("operador_id") // atendente que registrou (balcão)
+  canalPedido      CanalPedido    @map("canal_pedido")
+  status           StatusPedido   @default(AGUARDANDO_PAGAMENTO)
+  formaPagamento   FormaPagamento @map("forma_pagamento")
+  subtotal         Decimal        @db.Decimal(10, 2)
+  descontoPromocao Decimal        @default(0) @map("desconto_promocao") @db.Decimal(10, 2)
+  descontoPontos   Decimal        @default(0) @map("desconto_pontos") @db.Decimal(10, 2)
+  total            Decimal        @db.Decimal(10, 2)
+  pontosResgatados Int            @default(0) @map("pontos_resgatados")
+  observacao       String?        @db.VarChar(300)
+  idempotencyKey   String?        @unique @map("idempotency_key") @db.VarChar(80)
+  createdAt        DateTime       @default(now()) @map("created_at")
+  updatedAt        DateTime       @updatedAt @map("updated_at")
+
+  unidade       Unidade                 @relation(fields: [unidadeId], references: [id])
+  cliente       Usuario?                @relation("PedidoCliente", fields: [clienteId], references: [id])
+  operador      Usuario?                @relation("PedidoOperador", fields: [operadorId], references: [id])
+  itens         ItemPedido[]
+  pagamentos    Pagamento[]
+  historico     HistoricoStatusPedido[]
+  movimentacoes MovimentacaoEstoque[]
+  transacoesFidelidade TransacaoFidelidade[]
+
+  @@index([unidadeId, status])
+  @@index([canalPedido])
+  @@index([clienteId])
+  @@index([createdAt])
+  @@map("pedidos")
+}
+
+model ItemPedido {
+  id            Int     @id @default(autoincrement())
+  pedidoId      Int     @map("pedido_id")
+  produtoId     Int     @map("produto_id")
+  quantidade    Int
+  precoUnitario Decimal @map("preco_unitario") @db.Decimal(10, 2)
+  desconto      Decimal @default(0) @db.Decimal(10, 2)
+  subtotal      Decimal @db.Decimal(10, 2)
+
+  pedido  Pedido  @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  produto Produto @relation(fields: [produtoId], references: [id])
+
+  @@map("itens_pedido")
+}
+
+model HistoricoStatusPedido {
+  id         Int           @id @default(autoincrement())
+  pedidoId   Int           @map("pedido_id")
+  de         StatusPedido?
+  para       StatusPedido
+  usuarioId  Int?          @map("usuario_id")
+  motivo     String?       @db.VarChar(200)
+  createdAt  DateTime      @default(now()) @map("created_at")
+
+  pedido  Pedido   @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  usuario Usuario? @relation(fields: [usuarioId], references: [id])
+
+  @@index([pedidoId])
+  @@map("historico_status_pedido")
+}
+
+/// Pagamento é desacoplado do pedido: um pedido pode ter várias tentativas.
+model Pagamento {
+  id                 Int             @id @default(autoincrement())
+  pedidoId           Int             @map("pedido_id")
+  forma              FormaPagamento
+  valor              Decimal         @db.Decimal(10, 2)
+  status             StatusPagamento @default(PENDENTE)
+  transacaoExternaId String?         @unique @map("transacao_externa_id") @db.VarChar(80)
+  motivoRecusa       String?         @map("motivo_recusa") @db.VarChar(200)
+  respostaGateway    Json?           @map("resposta_gateway")
+  idempotencyKey     String?         @unique @map("idempotency_key") @db.VarChar(80)
+  tentativas         Int             @default(1)
+  createdAt          DateTime        @default(now()) @map("created_at")
+  updatedAt          DateTime        @updatedAt @map("updated_at")
+
+  pedido Pedido @relation(fields: [pedidoId], references: [id])
+
+  @@index([pedidoId])
+  @@map("pagamentos")
+}
+
+// ----------------------------------------------------------------------------- FIDELIDADE
+
+model ContaFidelidade {
+  usuarioId   Int      @id @map("usuario_id")
+  saldoPontos Int      @default(0) @map("saldo_pontos")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  usuario    Usuario               @relation(fields: [usuarioId], references: [id])
+  transacoes TransacaoFidelidade[]
+
+  @@map("contas_fidelidade")
+}
+
+model TransacaoFidelidade {
+  id        Int                     @id @default(autoincrement())
+  usuarioId Int                     @map("usuario_id")
+  pedidoId  Int?                    @map("pedido_id")
+  tipo      TipoTransacaoFidelidade
+  pontos    Int
+  descricao String?                 @db.VarChar(200)
+  createdAt DateTime                @default(now()) @map("created_at")
+
+  conta  ContaFidelidade @relation(fields: [usuarioId], references: [usuarioId])
+  pedido Pedido?         @relation(fields: [pedidoId], references: [id])
+
+  @@index([usuarioId, createdAt])
+  @@map("transacoes_fidelidade")
+}
+
+// ----------------------------------------------------------------------------- AUDITORIA
+
+model LogAuditoria {
+  id         Int      @id @default(autoincrement())
+  usuarioId  Int?     @map("usuario_id")
+  perfil     Perfil?
+  acao       String   @db.VarChar(60)
+  entidade   String   @db.VarChar(60)
+  entidadeId String?  @map("entidade_id") @db.VarChar(40)
+  detalhes   Json?
+  ip         String?  @db.VarChar(64)
+  requestId  String?  @map("request_id") @db.VarChar(64)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  usuario Usuario? @relation(fields: [usuarioId], references: [id])
+
+  @@index([entidade, entidadeId])
+  @@index([acao])
+  @@index([createdAt])
+  @@map("logs_auditoria")
+}
